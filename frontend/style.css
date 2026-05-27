@@ -65,6 +65,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -759,6 +760,8 @@ body {
 .tag-carb { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
 .tag-fat { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
 .tag-meal { background: rgba(139, 92, 246, 0.15); color: #a78bfa; }
+.tag-veg { background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; color: #10b981; }
+.tag-nonveg { background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; color: #ef4444; }
 
 .food-reason {
   font-size: 0.8rem;
@@ -955,9 +958,7 @@ body {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(10, 14, 26, 0.98);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background: var(--bg-primary);
     flex-direction: column;
     justify-content: center;
     align-items: center;

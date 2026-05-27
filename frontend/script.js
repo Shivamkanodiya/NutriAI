@@ -34,6 +34,16 @@ function clearAuth() {
   localStorage.removeItem('nutriai_recommendations');
 }
 
+function escapeHTML(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 function getUser() {
   try {
     return JSON.parse(localStorage.getItem('nutriai_user') || 'null');
@@ -420,13 +430,15 @@ if (nutritionForm) {
         weight: document.getElementById('weight').value,
         activity: document.getElementById('activity').value,
         goal: document.getElementById('goal').value,
-        condition: document.getElementById('condition').value
+        condition: document.getElementById('condition').value,
+        diet: document.getElementById('diet') ? document.getElementById('diet').value : 'all'
       };
 
       const calcResult = await apiCall('/api/calculate', 'POST', formData);
       const recResult = await apiCall('/api/recommend', 'POST', {
         condition: formData.condition,
-        goal: formData.goal
+        goal: formData.goal,
+        diet: formData.diet
       });
 
       localStorage.setItem('nutriai_profile', JSON.stringify(formData));
@@ -484,9 +496,9 @@ function renderProfileBar(profile) {
   const actNames = { sedentary: 'Sedentary', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' };
 
   document.getElementById('profile-summary').innerHTML =
-    `<strong>${profile.gender === 'male' ? '👨' : '👩'} ${profile.age} yrs</strong> · ` +
-    `${profile.height} cm · ${profile.weight} kg · ` +
-    `${actNames[profile.activity]} · ${goalNames[profile.goal]} · ${condNames[profile.condition]}`;
+    `<strong>${profile.gender === 'male' ? '👨' : '👩'} ${escapeHTML(profile.age)} yrs</strong> · ` +
+    `${escapeHTML(profile.height)} cm · ${escapeHTML(profile.weight)} kg · ` +
+    `${escapeHTML(actNames[profile.activity])} · ${escapeHTML(goalNames[profile.goal])} · ${escapeHTML(condNames[profile.condition])}`;
 }
 
 function renderStats(data) {
@@ -576,7 +588,7 @@ function renderExplanations(explanations) {
   container.innerHTML = explanations.map(exp =>
     `<div class="explanation-item">
       <div class="explanation-icon">🤖</div>
-      <div class="explanation-text">${exp}</div>
+      <div class="explanation-text">${escapeHTML(exp)}</div>
     </div>`
   ).join('');
 }
@@ -588,19 +600,27 @@ function renderFoods(recData) {
 
   const gridEl = document.getElementById('food-grid');
   if (!gridEl) return;
-  gridEl.innerHTML = recData.recommendations.map(food =>
-    `<div class="food-card glass-card">
-      <div class="food-name">${food.food_name}</div>
+  gridEl.innerHTML = recData.recommendations.map(food => {
+    let dietTag = '';
+    if (food.diet_type) {
+      dietTag = food.diet_type === 'veg' 
+        ? '<span class="food-tag tag-veg">🟢 Veg</span>' 
+        : '<span class="food-tag tag-nonveg">🔴 Non-Veg</span>';
+    }
+
+    return `<div class="food-card glass-card">
+      <div class="food-name">${escapeHTML(food.food_name)}</div>
       <div class="food-meta">
-        <span class="food-tag tag-cal">${food.calories} kcal</span>
-        <span class="food-tag tag-pro">P: ${food.protein}g</span>
-        <span class="food-tag tag-carb">C: ${food.carbohydrates}g</span>
-        <span class="food-tag tag-fat">F: ${food.fat}g</span>
-        <span class="food-tag tag-meal">${food.meal_type}</span>
+        ${dietTag}
+        <span class="food-tag tag-cal">${escapeHTML(food.calories)} kcal</span>
+        <span class="food-tag tag-pro">P: ${escapeHTML(food.protein)}g</span>
+        <span class="food-tag tag-carb">C: ${escapeHTML(food.carbohydrates)}g</span>
+        <span class="food-tag tag-fat">F: ${escapeHTML(food.fat)}g</span>
+        <span class="food-tag tag-meal">${escapeHTML(food.meal_type)}</span>
       </div>
-      <div class="food-reason">💡 ${food.reason}</div>
-    </div>`
-  ).join('');
+      <div class="food-reason">💡 ${escapeHTML(food.reason)}</div>
+    </div>`;
+  }).join('');
 }
 
 function renderProgressForm() {
@@ -633,7 +653,7 @@ function renderProgressForm() {
 
       if (result.data.feedback.shouldAdjust) {
         feedbackEl.className = 'feedback-message feedback-warning';
-        feedbackEl.innerHTML = `⚠️ ${result.data.feedback.explanation}`;
+        feedbackEl.textContent = `⚠️ ${result.data.feedback.explanation}`;
         if (calcData) {
           calcData.dailyCalories = result.data.feedback.adjustedTarget;
           localStorage.setItem('nutriai_calculation', JSON.stringify(calcData));
@@ -641,7 +661,7 @@ function renderProgressForm() {
         }
       } else {
         feedbackEl.className = 'feedback-message feedback-success';
-        feedbackEl.innerHTML = `✅ Progress logged! ${result.data.feedback.explanation}`;
+        feedbackEl.textContent = `✅ Progress logged! ${result.data.feedback.explanation}`;
       }
 
       document.getElementById('prog-calories').value = '';
@@ -652,7 +672,7 @@ function renderProgressForm() {
       const feedbackEl = document.getElementById('feedback-message');
       feedbackEl.style.display = 'block';
       feedbackEl.className = 'feedback-message feedback-warning';
-      feedbackEl.innerHTML = '❌ Error logging progress. Please try again.';
+      feedbackEl.textContent = '❌ Error logging progress. Please try again.';
     } finally {
       btnText.style.display = 'inline';
       btnLoader.style.display = 'none';
@@ -687,10 +707,10 @@ function renderProgressHistory(entries) {
   tbody.innerHTML = recent.map(entry => {
     const met = entry.caloriesConsumed >= entry.calorieTarget * 0.9;
     return `<tr>
-      <td>${entry.date}</td>
-      <td>${entry.caloriesConsumed} kcal</td>
-      <td>${entry.calorieTarget} kcal</td>
-      <td>${entry.weight} kg</td>
+      <td>${escapeHTML(entry.date)}</td>
+      <td>${escapeHTML(entry.caloriesConsumed)} kcal</td>
+      <td>${escapeHTML(entry.calorieTarget)} kcal</td>
+      <td>${escapeHTML(entry.weight)} kg</td>
       <td>${entry.workoutDone ? '✅' : '❌'}</td>
       <td class="${met ? 'status-met' : 'status-missed'}">${met ? '✅ On Track' : '⚠️ Missed'}</td>
     </tr>`;
@@ -750,27 +770,27 @@ function renderWeeklySummary(data) {
   card.innerHTML = `
     <div class="weekly-stats">
       <div class="weekly-stat">
-        <div class="weekly-stat-value" style="color: var(--accent-3);">${data.avgCalories}</div>
+        <div class="weekly-stat-value" style="color: var(--accent-3);">${escapeHTML(data.avgCalories)}</div>
         <div class="weekly-stat-label">Avg Calories</div>
       </div>
       <div class="weekly-stat">
-        <div class="weekly-stat-value" style="color: ${weightChangeColor};">${weightChangeIcon} ${Math.abs(data.weightChange)} kg</div>
+        <div class="weekly-stat-value" style="color: ${weightChangeColor};">${weightChangeIcon} ${escapeHTML(Math.abs(data.weightChange))} kg</div>
         <div class="weekly-stat-label">Weight Change</div>
       </div>
       <div class="weekly-stat">
-        <div class="weekly-stat-value" style="color: var(--accent-4);">${data.workoutDays}/${data.daysTracked}</div>
+        <div class="weekly-stat-value" style="color: var(--accent-4);">${escapeHTML(data.workoutDays)}/${escapeHTML(data.daysTracked)}</div>
         <div class="weekly-stat-label">Workout Days</div>
       </div>
       <div class="weekly-stat">
-        <div class="weekly-stat-value" style="color: var(--accent-1);">${data.adherenceRate}%</div>
+        <div class="weekly-stat-value" style="color: var(--accent-1);">${escapeHTML(data.adherenceRate)}%</div>
         <div class="weekly-stat-label">Adherence Rate</div>
       </div>
     </div>
     <div class="weekly-insight">
-      <strong>📊 AI Insight:</strong> ${data.insight}
+      <strong>📊 AI Insight:</strong> ${escapeHTML(data.insight)}
     </div>
     <p style="margin-top: var(--space-md); font-size: 0.8rem; color: var(--text-muted);">
-      Period: ${data.period} · ${data.daysTracked} days tracked
+      Period: ${escapeHTML(data.period)} · ${escapeHTML(data.daysTracked)} days tracked
     </p>
   `;
 }

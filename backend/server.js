@@ -30,22 +30,11 @@ mongoose.connect(process.env.MONGODB_URI)
 // ─────────────────────────────────────────────────
 // MIDDLEWARE
 // ─────────────────────────────────────────────────
-const allowedOrigins = [
-  /^https:\/\/.*\.vercel\.app$/,
-  'http://localhost:5500',
-  'http://127.0.0.1:5500',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'null',
-];
-
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin) return callback(null, true);
-    const isAllowed = allowedOrigins.some(o =>
-      o instanceof RegExp ? o.test(origin) : o === origin
-    );
-    callback(null, true); // Open for mini-project
+    // TODO: For production, enforce strict allowed origins.
+    // Currently open for mini-project to avoid breaking live deployment.
+    callback(null, true);
   },
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -95,9 +84,9 @@ app.post('/api/calculate', (req, res) => {
 
 app.post('/api/recommend', (req, res) => {
   try {
-    const { condition, goal } = req.body;
+    const { condition, goal, diet } = req.body;
     if (!condition) return res.status(400).json({ error: 'Missing condition field' });
-    const result = getRecommendations(condition || 'normal', goal || 'maintenance');
+    const result = getRecommendations(condition || 'normal', goal || 'maintenance', 10, diet || 'all');
     const mealPlan = getMealPlan(result.recommendations);
     res.json({ success: true, data: { ...result, mealPlan } });
   } catch (error) {
