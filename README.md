@@ -41,7 +41,8 @@ Dynamically adjusts protein, carbohydrate, and fat ratios based on medical condi
 
 * **Frontend:** Vanilla HTML5, CSS3, JavaScript (ES6+). Features a premium glassmorphism UI, responsive mobile design, and animated backgrounds.
 * **Backend:** Node.js, Express.js.
-* **Data Storage:** Client-side LocalStorage for seamless, database-free user sessions and progress tracking.
+* **Database:** **MongoDB Atlas** (using Mongoose) for secure, cloud-based storage of user profiles and progress logs.
+* **Security & Auth:** Secure JSON Web Tokens (JWT) for session management and **Bcrypt.js** for strong password hashing.
 * **Libraries:** Chart.js (for progress visualization), Tesseract.js (for client-side OCR).
 
 ---
@@ -59,7 +60,15 @@ Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
    cd ai-nutrition-system
    ```
 
-2. **Run the Backend Server**
+2. **Setup Environment Variables**
+   Create a `.env` file inside the `backend` folder and add your MongoDB Atlas URI and a JWT Secret:
+   ```env
+   PORT=3000
+   MONGODB_URI=your_mongodb_atlas_connection_string
+   JWT_SECRET=your_super_secret_jwt_key
+   ```
+
+3. **Run the Backend Server**
    Open a terminal in the root directory and start the Express server:
    ```bash
    cd backend
@@ -86,4 +95,4 @@ For medical and nutritional applications, transparency is critical. Deep learnin
 
 ---
 
-*Disclaimer: This is an educational mini-project. It is not intended to replace professional medical advice.*
+*Disclaimer: This is an educational purpose project. It is not intended to replace professional medical advice.*
