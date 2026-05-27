@@ -19,9 +19,9 @@
 // ─────────────────────────────────────────────────
 const ACTIVITY_FACTORS = {
   sedentary: 1.2,
-  light: 1.375,
-  moderate: 1.55,
-  heavy: 1.725
+  light: 1.3,
+  moderate: 1.45,
+  heavy: 1.6
 };
 
 // GOAL-BASED CALORIE ADJUSTMENTS (Rule-Based)
@@ -37,12 +37,12 @@ const GOAL_ADJUSTMENTS = {
 // IF condition = Hypertension → fixed macro split to manage blood pressure
 // IF condition = Normal → macro split depends on goal
 const MACRO_RULES = {
-  diabetes: { protein: 0.30, carbs: 0.40, fat: 0.30 },
-  hypertension: { protein: 0.25, carbs: 0.45, fat: 0.30 },
+  diabetes: { protein: 0.20, carbs: 0.45, fat: 0.35 },
+  hypertension: { protein: 0.20, carbs: 0.50, fat: 0.30 },
   normal: {
-    'weight-loss': { protein: 0.30, carbs: 0.40, fat: 0.30 },
-    'maintenance': { protein: 0.25, carbs: 0.50, fat: 0.25 },
-    'muscle-gain': { protein: 0.30, carbs: 0.50, fat: 0.20 }
+    'weight-loss': { protein: 0.25, carbs: 0.45, fat: 0.30 },
+    'maintenance': { protein: 0.20, carbs: 0.50, fat: 0.30 },
+    'muscle-gain': { protein: 0.25, carbs: 0.50, fat: 0.25 }
   }
 };
 
@@ -201,9 +201,9 @@ function generateExplanation(params) {
   }
 
   if (params.condition === 'diabetes') {
-    explanations.push('Medical rule: Diabetes detected — enforcing minimum 1500 kcal and balanced macro split (30% protein, 40% carbs, 30% fat)');
+    explanations.push('Medical rule: Diabetes detected — enforcing minimum 1500 kcal and balanced macro split (20% protein, 45% carbs, 35% fat)');
   } else if (params.condition === 'hypertension') {
-    explanations.push('Medical rule: Hypertension detected — applying heart-healthy macro split (25% protein, 45% carbs, 30% fat)');
+    explanations.push('Medical rule: Hypertension detected — applying heart-healthy macro split (20% protein, 50% carbs, 30% fat)');
   }
 
   explanations.push(`Final daily target: ${Math.round(params.finalCalories)} kcal`);

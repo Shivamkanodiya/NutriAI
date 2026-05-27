@@ -20,14 +20,22 @@ const path = require('path');
 // Load the nutrition dataset
 const FOODS_PATH = path.join(__dirname, 'data', 'foods.json');
 
+// Cache foods at startup — no need to read from disk on every request
+const rawFoods = JSON.parse(fs.readFileSync(FOODS_PATH, 'utf-8'));
+const nonVegKeywords = ['chicken', 'salmon', 'egg', 'turkey', 'tuna', 'shrimp', 'beef', 'pork', 'sardine', 'cod', 'lamb', 'whey'];
+const ALL_FOODS = rawFoods.map(food => {
+  const name = food.food_name.toLowerCase();
+  const isNonVeg = nonVegKeywords.some(kw => name.includes(kw));
+  return { ...food, diet_type: isNonVeg ? 'non-veg' : 'veg' };
+});
+
 /**
  * loadFoods
  * Loads the nutrition dataset from the JSON file.
  * @returns {Array} Array of food objects
  */
 function loadFoods() {
-  const data = fs.readFileSync(FOODS_PATH, 'utf-8');
-  return JSON.parse(data);
+  return ALL_FOODS;
 }
 
 /**
@@ -115,11 +123,18 @@ function scoreAndRank(foods) {
  * @param {number} topN - Number of recommendations (default 10)
  * @returns {Object} { recommendations, filterExplanation }
  */
-function getRecommendations(condition, goal, topN = 10) {
+function getRecommendations(condition, goal, topN = 10, dietType = 'all') {
   const allFoods = loadFoods();
 
   // Step 1: Apply rule-based condition filter
-  const filtered = filterByCondition(allFoods, condition);
+  let filtered = filterByCondition(allFoods, condition);
+
+  // Apply diet preference filter
+  if (dietType === 'veg') {
+    filtered = filtered.filter(food => food.diet_type === 'veg');
+  } else if (dietType === 'non-veg') {
+    filtered = filtered.filter(food => food.diet_type === 'non-veg');
+  }
 
   // Step 2: Score and rank
   const ranked = scoreAndRank(filtered);
@@ -135,6 +150,12 @@ function getRecommendations(condition, goal, topN = 10) {
     filterExplanation = 'Foods filtered to exclude items with sodium ≥ 140mg (rule-based AI for blood pressure safety)';
   } else {
     filterExplanation = 'No medical restrictions applied – showing highest-rated foods by nutrient density';
+  }
+
+  if (dietType === 'veg') {
+    filterExplanation += ' | Filtered for Vegetarian diet';
+  } else if (dietType === 'non-veg') {
+    filterExplanation += ' | Filtered for Non-Vegetarian diet';
   }
 
   return {
